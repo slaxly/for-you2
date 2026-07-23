@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Özür Dilerim. </title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --pink-light: #FFD1D1;
+            --pink-main: #FF8B94;
+            --green-light: #E2F0CB;
+            --green-dark: #3B4E40;
+            --font-fancy: 'Playfair Display', serif;
+            --font-sans: 'Quicksand', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-sans);
+            background: linear-gradient(135deg, #f7ece1 0%, #e3ecd5 100%);
+            color: var(--green-dark);
+        }
+
+        #webgl-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* YouTube hilesi: Tam ekran ama %99.9 saydam ve tıklanamaz */
+        #hidden-music-player {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -10;
+            opacity: 0.001; 
+            pointer-events: none;
+        }
+
+        .glass-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            opacity: 0;
+            transform: translate(-50%, -40%); 
+            width: 90%;
+            max-width: 550px;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 45px 30px;
+            box-shadow: 0 20px 50px rgba(59, 78, 64, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            z-index: 10;
+            text-align: center;
+        }
+
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        h1.pulse-text {
+            font-family: var(--font-fancy);
+            font-size: 2.3rem;
+            font-style: italic;
+            background: linear-gradient(45deg, var(--green-dark), var(--pink-main));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: textFloat 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes textFloat {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-5px); }
+        }
+
+        #game-screen, #letter-screen, #envelope-screen {
+            display: none;
+        }
+
+        #game-canvas-container {
+            width: 100%;
+            height: 260px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            border: 2px dashed var(--pink-main);
+            position: relative;
+            overflow: hidden;
+            margin: 15px 0 30px 0;
+            cursor: none;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 18px;
+            background: rgba(59, 78, 64, 0.1);
+            border-radius: 50px;
+            overflow: hidden;
+            position: relative;
+            border: 1.5px solid var(--green-dark);
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--pink-light), var(--pink-main));
+            border-radius: 50px;
+        }
+
+        #letter-screen {
+            opacity: 0;
+        }
+
+        .scrollable-letter {
+            max-height: 250px;
+            overflow-y: auto;
+            text-align: left;
+            padding: 20px;
+            background: rgba(226, 240, 203, 0.3);
+            border-radius: 18px;
+            border-left: 5px solid var(--pink-main);
+            margin: 20px 0;
+            line-height: 1.8;
+            font-size: 1.05rem;
+            color: #2c3e30;
+        }
+
+        .fancy-btn {
+            background: linear-gradient(135deg, var(--pink-main) 0%, #ff7380 100%);
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-family: var(--font-sans);
+            font-weight: bold;
+            font-size: 1.05rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(255, 139, 148, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .fancy-btn:hover {
+            transform: scale(1.03) translateY(-2px);
+        }
+
+        #envelope-screen {
+            opacity: 0;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+        }
+
+        .envelope-wrapper {
+            position: relative;
+            width: 200px;
+            height: 140px;
+            background-color: #f2aba9;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+
+        .envelope-wrapper:hover {
+            transform: scale(1.05);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-left: 100px solid transparent;
+            border-right: 100px solid transparent;
+            border-top: 75px solid #ff8b94;
+            transform-origin: top;
+            transition: transform 0.4s ease;
+            z-index: 4;
+        }
+
+        .envelope-flap.open {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .inner-letter {
+            position: absolute;
+            bottom: 5px;
+            left: 10px;
+            width: 180px;
+            height: 110px;
+            background-color: #fff;
+            border-radius: 5px;
+            z-index: 2;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            opacity: 0;
+            transform: translateY(20px) scale(0.8);
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .inner-letter.pop-out {
+            opacity: 1;
+            transform: translateY(-130px) scale(1.4);
+            z-index: 5;
+            height: auto;
+            width: 200px;
+            left: 0;
+            max-height: 250px;
+            overflow-y: auto;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            padding: 15px;
+        }
+
+        .inner-letter p {
+            margin: 0;
+            padding-bottom: 5px;
+        }
+
+        #final-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            text-align: center;
+            font-family: var(--font-fancy);
+            font-size: clamp(1.8rem, 4vw, 3.5rem);
+            font-style: italic;
+            color: var(--green-dark);
+            text-shadow: 0px 5px 15px rgba(255, 255, 255, 0.8);
+            z-index: 100;
+        }
+
+        .scrollable-letter::-webkit-scrollbar, .inner-letter::-webkit-scrollbar { width: 5px; }
+        .scrollable-letter::-webkit-scrollbar-thumb, .inner-letter::-webkit-scrollbar-thumb { background: var(--pink-main); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- Müzik buraya yüklenecek -->
+    <div id="hidden-music-player"></div>
+
+    <canvas id="webgl-bg"></canvas>
+
+    <div class="glass-panel" id="main-panel">
+
+        <div id="start-screen">
+            <h1 class="pulse-text">merhabalar ;-; </h1>
+            <p style="font-size: 1.05rem; line-height: 1.6;">Sana küçük bir şey hazırladım fazla buyuk birşey değil ama affetiricek seviyededir belki</p>
+            <button class="fancy-btn" onclick="startExperience()">vur buna ulen</button>
+        </div>
+
+        <div id="game-screen">
+            <h2 style="font-family: var(--font-fancy); font-style: italic; font-size: 1.6rem; margin-bottom: 2px;">jijekleri topla?! </h2>
+            <p style="font-size: 0.9rem; color: #556b5a;">Yazıyı okuyabilmen için fareyi kaydırıp yukarıdan düşen çiçekleri sepetine topla </p>
+            
+            <div id="game-canvas-container"></div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="score-bar"></div>
+            </div>
+            <p style="font-weight: bold; font-size: 0.95rem;" id="score-text">Toplanan Çiçek: 0 / 10</p>
+        </div>
+
+        <div id="letter-screen">
+            <div style="font-size: 2.5rem; margin-bottom: 5px;">🌸🤍🌸</div>
+            <h1 style="font-family: var(--font-fancy); font-size: 1.9rem; font-style: italic;">GEÇMİS DOĞUM GUNUN KUTLU OLSUN!!!</h1>
+            
+            <div class="scrollable-letter">
+                ozur dilerm cidden unuttum tuhaf bi zaman geçiriyorum ne oldugunu bilmediğim bi zaman onemlı birşeydi ama unuttum aklıma sormakta geldi ama çekindim.......
+                <br><br>
+                oyuzden ltfn beni affet hediye olrk ne istersin bilmiyorum ama sen cok buyuk bi hediyesin!!!
+                <br><br>
+                Umarım bu küçük sayfa ve oyundan mutlu olmusndur. Doğum günün tekrardan kutlu olsun, yeni yaşın sana sadece mutluluk ve huzur getirsin!!! Beni affedebilir misin....... 🤍
+            </div>
+
+            <button class="fancy-btn" onclick="goToEnvelope()">tmm afttm..</button>
+        </div>
+
+        <div id="envelope-screen">
+            <h2 style="font-family: var(--font-fancy); font-style: italic; margin-bottom: 20px;" id="env-title">BUYUK FİNAL!</h2>
+            <p style="font-size: 0.9rem; color: #666; margin-bottom: 30px;" id="env-subtitle">Zarfa tıklayarak mektubu açabilirsin.</p>
+            
+            <div class="envelope-wrapper" onclick="openEnvelope()">
+                <div class="envelope-flap" id="flap"></div>
+                <div class="inner-letter" id="inner-letter">
+                    <p style="font-weight: bold; font-size: 0.8rem; margin-bottom: 8px; color: #ff8b94;">Dünyanın En Tatlı BİTİFUL! </p>
+                    <p style="font-size: 0.75rem; line-height: 1.4; color: #3B4E40;">affedilmeyi hak etmeyen kokusmus vahapı affettiğin için teskurler... ayakların- ay ellerine kurban :3 luv
+                    <button class="fancy-btn" style="padding: 8px 18px; font-size: 0.75rem; margin-top: 10px;" onclick="finalSurprise(event)">SON BABAPRO </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="final-message">
+        sen robloxu ne kadar çok seviyorsan o kadar çok seviyorum seni!!🤍
+    </div>
+
+    <script>
+        let score = 0;
+        const targetScore = 10;
+        let envelopeOpened = false;
+
+        // --- SİTEYE GİRİŞ ANİMASYONU ---
+        window.onload = () => {
+            gsap.to("#main-panel", {opacity: 1, y: "-50%", duration: 1.5, ease: "power2.out"});
+        };
+
+        function startExperience() {
+            // Tıklama anında müzik oynatıcısını sayfaya ekliyoruz (Tarayıcı engelini aşmak için)
+            const musicDiv = document.getElementById('hidden-music-player');
+            musicDiv.innerHTML = `
+                <iframe width="100%" height="100%" 
+                        src="https://www.youtube.com/embed/Z4iN9VwexS0?autoplay=1&start=62&loop=1&playlist=Z4iN9VwexS0&controls=0&showinfo=0&autohide=1" 
+                        frameborder="0" 
+                        allow="autoplay; encrypted-media" 
+                        allowfullscreen>
+                </iframe>
+            `;
+
+            gsap.to("#start-screen", {opacity: 0, duration: 0.5, onComplete: () => {
+                document.getElementById("start-screen").style.display = "none";
+                document.getElementById("game-screen").style.display = "block";
+                init3DGame();
+            }});
+        }
+
+        // --- THREE.JS ARKA PLAN ---
+        const bgScene = new THREE.Scene();
+        const bgCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const bgRenderer = new THREE.WebGLRenderer({ canvas: document.getElementById('webgl-bg'), alpha: true, antialias: true });
+        bgRenderer.setSize(window.innerWidth, window.innerHeight);
+
+        bgScene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const dirLight = new THREE.DirectionalLight(0xffe5ec, 1);
+        dirLight.position.set(5, 10, 7);
+        bgScene.add(dirLight);
+
+        const leafGeometry = new THREE.ConeGeometry(0.12, 0.35, 4);
+        const leafMaterial = new THREE.MeshLambertMaterial({ color: 0xFFB7B2 });
+        const leaves = [];
+
+        for (let i = 0; i < 35; i++) {
+            const mesh = new THREE.Mesh(leafGeometry, leafMaterial);
+            mesh.position.set((Math.random() - 0.5) * 15, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 5);
+            mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+            bgScene.add(mesh);
+            leaves.push(mesh);
+        }
+
+        bgCamera.position.z = 5;
+        const mouse = new THREE.Vector2();
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animateBg() {
+            requestAnimationFrame(animateBg);
+            leaves.forEach(leaf => {
+                leaf.position.y -= 0.004;
+                leaf.rotation.x += 0.003;
+                leaf.rotation.y += 0.006;
+                const targetX = leaf.position.x + (mouse.x * 0.15);
+                leaf.position.x = THREE.MathUtils.lerp(leaf.position.x, targetX, 0.02);
+                if (leaf.position.y < -5) {
+                    leaf.position.y = 5;
+                    leaf.position.x = (Math.random() - 0.5) * 15;
+                }
+            });
+            bgRenderer.render(bgScene, bgCamera);
+        }
+        animateBg();
+
+        window.addEventListener('resize', () => {
+            bgCamera.aspect = window.innerWidth / window.innerHeight;
+            bgCamera.updateProjectionMatrix();
+            bgRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- THREE.JS 3D OYUN MOTORU ---
+        function init3DGame() {
+            const container = document.getElementById('game-canvas-container');
+            const width = container.clientWidth;
+            const height = 260;
+
+            const gameScene = new THREE.Scene();
+            const gameCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            const gameRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            gameRenderer.setSize(width, height);
+            container.appendChild(gameRenderer.domElement);
+
+            gameScene.add(new THREE.AmbientLight(0xffffff, 0.9));
+            const gameDirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            gameDirLight.position.set(0, 5, 5);
+            gameScene.add(gameDirLight);
+
+            const basketGeo = new THREE.BoxGeometry(1.5, 0.25, 0.5);
+            const basketMat = new THREE.MeshStandardMaterial({ color: 0x4A5D4E });
+            const basketMesh = new THREE.Mesh(basketGeo, basketMat);
+            basketMesh.position.y = -2.2;
+            gameScene.add(basketMesh);
+
+            function create3DFlower() {
+                const flowerGroup = new THREE.Group();
+                const center = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), new THREE.MeshStandardMaterial({ color: 0xFFD3B6 }));
+                flowerGroup.add(center);
+
+                const petalGeo = new THREE.SphereGeometry(0.15, 8, 8);
+                petalGeo.scale(2, 0.5, 1);
+                const petalMat = new THREE.MeshStandardMaterial({ color: 0xFF8B94 });
+
+                for (let i = 0; i < 5; i++) {
+                    const petal = new THREE.Mesh(petalGeo, petalMat);
+                    const angle = (i / 5) * Math.PI * 2;
+                    petal.position.set(Math.cos(angle) * 0.18, Math.sin(angle) * 0.18, 0);
+                    petal.rotation.z = angle;
+                    flowerGroup.add(petal);
+                }
+                return flowerGroup;
+            }
+
+            let activeFlower = create3DFlower();
+            activeFlower.position.set((Math.random() - 0.5) * 3.5, 2.5, 0);
+            gameScene.add(activeFlower);
+
+            gameCamera.position.z = 6;
+
+            container.addEventListener('mousemove', (e) => {
+                const rect = container.getBoundingClientRect();
+                const relativeX = ((e.clientX - rect.left) / width) * 2 - 1;
+                gsap.to(basketMesh.position, { x: relativeX * 2.5, duration: 0.15 });
+            });
+
+            container.addEventListener('touchmove', (e) => {
+                const rect = container.getBoundingClientRect();
+                const relativeX = ((e.touches[0].clientX - rect.left) / width) * 2 - 1;
+                gsap.to(basketMesh.position, { x: relativeX * 2.5, duration: 0.15 });
+            });
+
+            function gameLoop() {
+                if (score < targetScore) {
+                    requestAnimationFrame(gameLoop);
+                }
+
+                activeFlower.position.y -= 0.035;
+                activeFlower.rotation.z += 0.01;
+
+                const distanceX = Math.abs(activeFlower.position.x - basketMesh.position.x);
+                if (activeFlower.position.y <= -2.0 && activeFlower.position.y >= -2.4 && distanceX < 0.8) {
+                    score++;
+                    
+                    gsap.to("#score-bar", { width: `${(score / targetScore) * 100}%`, duration: 0.3 });
+                    document.getElementById("score-text").innerText = `Toplanan Çiçek: ${score} / ${targetScore}`;
+
+                    if (score >= targetScore) {
+                        endGame();
+                    } else {
+                        resetFlower();
+                    }
+                }
+
+                if (activeFlower.position.y < -3.2) {
+                    resetFlower();
+                }
+
+                gameRenderer.render(gameScene, gameCamera);
+            }
+
+            function resetFlower() {
+                activeFlower.position.set((Math.random() - 0.5) * 4, 2.5, 0);
+            }
+
+            function endGame() {
+                gsap.to("#game-screen", {opacity: 0, duration: 0.5, onComplete: () => {
+                    document.getElementById("game-screen").style.display = "none";
+                    const letter = document.getElementById("letter-screen");
+                    letter.style.display = "block";
+                    gsap.to(letter, {opacity: 1, duration: 0.8});
+                }});
+            }
+
+            gameLoop();
+        }
+
+        function goToEnvelope() {
+            gsap.to("#letter-screen", {opacity: 0, duration: 0.5, onComplete: () => {
+                document.getElementById("letter-screen").style.display = "none";
+                const envScreen = document.getElementById("envelope-screen");
+                envScreen.style.display = "flex";
+                gsap.to(envScreen, {opacity: 1, duration: 0.5});
+            }});
+        }
+
+        function openEnvelope() {
+            if(envelopeOpened) return; 
+            envelopeOpened = true;
+
+            const flap = document.getElementById('flap');
+            const innerLetter = document.getElementById('inner-letter');
+            
+            flap.classList.add('open');
+            
+            setTimeout(() => {
+                innerLetter.classList.add('pop-out');
+            }, 400);
+
+            gsap.to(["#env-title", "#env-subtitle"], {opacity: 0, duration: 0.5});
+        }
+
+        // --- SON SÜRPRİZ VE FADE OFF EFEKTLERİ ---
+        function finalSurprise(event) {
+            event.stopPropagation(); 
+
+            // Paneli Yavaşça Yok Et
+            gsap.to("#main-panel", {opacity: 0, scale: 0.9, duration: 1.5, ease: "power2.inOut", onComplete: () => {
+                document.getElementById("main-panel").style.display = "none";
+                
+                // Gizli Mesajı Yavaşça Ekrana Getir
+                const finalMsg = document.getElementById("final-message");
+                finalMsg.style.display = "block";
+                gsap.fromTo(finalMsg, 
+                    { opacity: 0, scale: 0.8 }, 
+                    { opacity: 1, scale: 1, duration: 2, ease: "power2.out" }
+                );
+            }});
+
+            startFloatingHearts();
+            startFireworks();
+        }
+
+        function startFloatingHearts() {
+            setInterval(() => {
+                const heart = document.createElement("div");
+                heart.innerHTML = ["❤️", "💖", "🌸", "✨"][Math.floor(Math.random() * 4)];
+                heart.style.position = "fixed";
+                heart.style.left = Math.random() * 100 + "vw";
+                heart.style.bottom = "-50px";
+                heart.style.fontSize = (Math.random() * 2 + 1.5) + "rem";
+                heart.style.zIndex = 9999;
+                heart.style.opacity = Math.random() * 0.5 + 0.5;
+                document.body.appendChild(heart);
+
+                gsap.to(heart, {
+                    y: -window.innerHeight - 100,
+                    x: "+=" + (Math.random() * 150 - 75),
+                    rotation: Math.random() * 360,
+                    duration: Math.random() * 4 + 4,
+                    ease: "linear",
+                    onComplete: () => heart.remove()
+                });
+            }, 250);
+        }
+
+        function startFireworks() {
+            const duration = 15 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0, colors: ['#FF8B94', '#FFD1D1', '#E2F0CB', '#ffffff'] };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                const particleCount = 50 * (timeLeft / duration);
+                
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } 
+                }));
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } 
+                }));
+            }, 250);
+        }
+    </script>
+</body>
+</html>
